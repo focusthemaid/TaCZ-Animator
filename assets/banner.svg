@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="246" viewBox="0 0 1200 246">
+<title>TaCZ Animator • Blender</title>
+<defs>
+<linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#111725"/><stop offset="1" stop-color="#202044"/></linearGradient>
+<pattern id="grid" width="52" height="40" patternUnits="userSpaceOnUse"><path d="M52 0H0V40" fill="none" stroke="#424269" stroke-width="1"/></pattern>
+<path id="key" d="M0 -9L9 0 0 9 -9 0Z" fill="#ffb360" stroke="#191d35" stroke-width="3"/>
+</defs>
+<rect width="1200" height="246" rx="18" fill="url(#bg)"/>
+<rect x="624" y="24" width="520" height="200" fill="url(#grid)"/>
+<g font-family="DejaVu Sans,Arial,sans-serif" font-weight="bold">
+<text x="54" y="75" fill="#a5a9ee" font-size="17" letter-spacing="5">BLENDER EXTENSION</text>
+<text x="50" y="153" font-size="65" fill="#f2f4ff">TaCZ <tspan fill="#ffb360">Animator</tspan></text>
+<text x="56" y="197" fill="#c1c6dc" font-size="19" letter-spacing="2">MINECRAFT JAVA   /   FORGE</text></g>
+<path d="M624 181 C750 181 700 60 832 60 S932 165 1040 165 Q1100 165 1144 100" fill="none" stroke="#ffb360" stroke-width="5"/>
+<path d="M624 95 Q760 207 884 130 T1144 86" fill="none" stroke="#9e9bff" stroke-width="4"/>
+<g xmlns:xlink="http://www.w3.org/1999/xlink"><use xlink:href="#key" x="624" y="181"/><use xlink:href="#key" x="832" y="60"/><use xlink:href="#key" x="1040" y="165"/><use xlink:href="#key" x="1144" y="100"/></g>
+<path d="M884 34V220" stroke="#59e5cf" stroke-width="2"/><path d="M872 25h24v15l-12 11-12-11z" fill="#59e5cf"/>
+</svg>

@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+id = "tacz_animator"
+version = "1.16.0"
+name = "TaCZ Animator"
+tagline = "Rig OBJ, JSON and Blockbench models for Minecraft TaCZ"
+maintainer = "TaCZ Animator contributors"
+type = "add-on"
+tags = ["Animation", "Import-Export", "Rigging"]
+blender_version_min = "4.5.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Read JAR audio, import models and export TaCZ JSON and JAR files"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc"]
