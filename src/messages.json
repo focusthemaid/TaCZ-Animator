@@ -162,7 +162,7 @@
   "Exit NLA tweak mode before export.": ["Выйдите из режима редактирования полосы NLA перед экспортом.", "Sal de la edición NLA antes de exportar.", "出力前に NLA 調整モードを終了してください。", "导出前请退出 NLA 调整模式。"],
   "Switch the armature to Pose Position before export.": ["Переключите арматуру в Pose Position перед экспортом.", "Cambia el esqueleto a posición de pose antes de exportar.", "出力前にポーズ位置に切り替えてください。", "导出前请切换至姿态位置。"],
   "The active Action has no keys.": ["В активном Action ещё нет ключей.", "La acción activa no tiene claves.", "アクティブなアクションにキーがありません。", "当前动作没有关键帧。"],
-  "Object keys detected. Animate root in Pose Mode.": ["Action содержит ключи объекта. Анимируйте кость root в Pose Mode.", "Hay claves de objeto. Anima root en modo Pose.", "オブジェクトキーがあります。ポーズモードで root を動かしてください。", "检测到物体关键帧，请在姿态模式为 root 制作动画。"],
+  "Zero armature scale at the start of {0}.": ["В начале клипа {0} у арматуры нулевой масштаб.", "Escala cero del esqueleto al inicio de {0}.", "{0} の開始時にアーマチュアの倍率がゼロです。", "{0} 起始帧的骨架缩放为零。"],
   "Bake range too large. Shorten the Action or lower the sample rate.": ["Слишком большой диапазон запекания. Сократите Action или уменьшите частоту.", "Rango de horneado excesivo. Acorta la acción o reduce las muestras.", "ベイク範囲または頻度を減らしてください。", "烘焙范围过大，请缩短动作或降低采样频率。"],
   "Cannot evaluate {0} with zero parent scale.": ["Вычисление «{0}» невозможно при нулевом масштабе родителя.", "No se puede calcular {0} con escala del padre cero.", "親の倍率がゼロのため {0} を計算できません。", "父级缩放为零，无法计算 {0}。"],
   "The in-game parent of arm {0} has zero scale.": ["У игрового родителя руки «{0}» нулевой масштаб.", "El padre del brazo {0} en el juego tiene escala cero.", "腕 {0} のゲーム内の親の倍率がゼロです。", "手臂 {0} 在游戏中的父级缩放为零。"],

@@ -4,7 +4,7 @@
 
 ![TaCZ Animator](assets/banner.svg)
 
-**v1.16.0**　 /　 **Blender 4.5+**　 /　 [GPL-3.0-or-later](LICENSE.txt)
+**v1.16.2**　 /　 **Blender 4.5+**　 /　 [GPL-3.0-or-later](LICENSE.txt)
 
 [安装](#安装) · [切换语言](#切换语言) · [第一个动画片段](#第一个动画片段) · [声音浏览器](#声音浏览器) · [导出注意事项](#导出注意事项) · [相关链接](#相关链接)
 
@@ -14,9 +14,9 @@
 
 ## 安装
 
-1. 打开[扩展安装包](downloads/tacz_animator-1.16.0.zip)，点击 GitHub 的 **Download raw file**。保留 ZIP 格式，无需解压。绿色的 **Code** 按钮会下载整个仓库。
+1. 打开[扩展安装包](downloads/tacz_animator-1.16.2.zip)，点击 GitHub 的 **Download raw file**。保留 ZIP 格式，无需解压。绿色的 **Code** 按钮会下载整个仓库。
 2. 在 Blender 打开 **Edit → Preferences → Get Extensions**，点击右上角的 **⌄**，选择 **Install from Disk…**。
-3. 选择 `tacz_animator-1.16.0.zip` 并确认安装，在 **Add-ons** 中检查 **TaCZ Animator** 是否已启用。
+3. 选择 `tacz_animator-1.16.2.zip` 并确认安装，在 **Add-ons** 中检查 **TaCZ Animator** 是否已启用。
 4. 将鼠标移到 3D 视图，按 **N**，打开 **TaCZ** 选项卡。
 
 ## 切换语言

@@ -27,9 +27,12 @@ PROPERTIES = {
     "scale": "scale",
 }
 NEUTRAL = {"position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]}
+OBJECT_PATHS = set(PROPERTIES) | {"delta_location", "delta_rotation_euler",
+                                  "delta_rotation_quaternion", "delta_scale"}
 LOOPING = {"static_idle", "run", "walk_aiming", "walk_forward", "walk_sideway", "walk_backward"}
 HAND_POSE_CLIPS = {"static_idle", "draw", "put_away", "inspect", "inspect_empty",
                    "reload_empty", "reload_tactical", "bolt"}
+SELECTOR_LAYERS = {"static_auto", "static_semi", "static_burst"}
 RIG_ID = "tacz_action_owner"
 
 
@@ -109,16 +112,31 @@ def action_info(rig, bones, divisions):
         if pose.bone.get("tacz_lookat_helper"):
             for prop in PROPERTIES:
                 path_map[pose.path_from_id(prop)] = (CAMERA, "rotation")
-    channels, landmarks = set(), set()
+    channels, landmarks, placement = set(), set(), set()
     for curve in bag.fcurves:
         if curve.mute or (curve.group and curve.group.mute):
             continue
-        if curve.data_path in PROPERTIES:
-            raise FormatError(tr("Object keys detected. Animate root in Pose Mode."))
+        if curve.data_path in OBJECT_PATHS:
+            points = curve.keyframe_points or curve.sampled_points
+            if not points and not curve.modifiers:
+                continue
+            # A stationary object key from Auto Key must not extend a bone clip.
+            if not curve.modifiers and not curve.sampled_points and curve.extrapolation == "CONSTANT" and all(
+                k.co.y == points[0].co.y and
+                (i == len(points)-1 or k.interpolation != "BEZIER" or k.handle_right.y == k.co.y) and
+                (not i or points[i-1].interpolation != "BEZIER" or k.handle_left.y == k.co.y)
+                for i, k in enumerate(points)
+            ):
+                placement.update(k.co.x for k in points)
+                continue
+            channels.add((None, "object"))
         if curve.data_path in path_map:
             channels.add(path_map[curve.data_path])
         landmarks.update(key.co.x for key in curve.keyframe_points)
         landmarks.update(key.co.x for key in curve.sampled_points)
+    if not landmarks and placement:
+        landmarks = placement
+        channels.add((None, "placement"))
     if not landmarks:
         raise FormatError(tr("The active Action has no keys."))
 
@@ -247,6 +265,12 @@ def bake(context, rig, divisions, loop, clip_name="", still=None, hand_skin="AUT
         divisions = max(2, divisions)
         loop = False
     anim, channels, start, end, frames = action_info(rig, bones, divisions)
+    # TaCZ holds the selector layer additively over the current animation.
+    # Full-pose keys here would apply the arms and magazine a second time.
+    selector_only = clip_name in SELECTOR_LAYERS and any(name == "selector" for name, _ in channels)
+    object_motion = (None, "object") in channels
+    object_start = start
+    roots = {b["name"] for b in bones if not b.get("parent") and b["name"] != CAMERA}
     hand_bones = hand_chain(bones)
     required = hand_bones if clip_name in HAND_POSE_CLIPS else set()
     if still is not None:
@@ -268,6 +292,8 @@ def bake(context, rig, divisions, loop, clip_name="", still=None, hand_skin="AUT
     blender_to_java = JAVA_TO_BLENDER.transposed()
     for spec in bones:
         name = spec["name"]
+        if selector_only and name != "selector":
+            continue
         rest = rig.data.bones[name].matrix_local
         parent = rig.data.bones[name].parent
         inverses[name] = (parent.matrix_local.inverted() @ rest if parent else rest).inverted()
@@ -287,17 +313,37 @@ def bake(context, rig, divisions, loop, clip_name="", still=None, hand_skin="AUT
     sampling = sample_frames(anim, frames)
     try:
         anim.use_nla = False
+        if object_motion:
+            scene.frame_set(floor(object_start), subframe=object_start - floor(object_start))
+            reference = rig.evaluated_get(context.evaluated_depsgraph_get()).matrix_basis.copy()
+            try:
+                inverse_object = reference.inverted()
+            except ValueError as error:
+                raise FormatError(tr("Zero armature scale at the start of {0}.").format(anim.action.name)) from error
         for frame, before_jump in sampling:
             whole = floor(frame)
             scene.frame_set(whole, subframe=frame - whole)
             depsgraph = context.evaluated_depsgraph_get()
             evaluated = rig.evaluated_get(depsgraph)
+            motion = None
+            if object_motion and evaluated.matrix_basis != reference:
+                motion = inverse_object @ evaluated.matrix_basis
             time = f"{(frame - start) / fps:.7f}".rstrip("0").rstrip(".") or "0"
             if before_jump:
                 time = "pre:" + time
             for name in samples:
                 pose = evaluated.pose.bones[name]
-                if name in released:
+                if motion is not None and name in roots:
+                    # Fold the armature delta into each game root exactly once.
+                    # Local child transforms, including detached hands, cancel it.
+                    matrix = motion @ pose.matrix
+                    if name in released:
+                        matrix = source_inverse[name] @ matrix @ to_source[name]
+                    else:
+                        matrix = inverses[name] @ matrix
+                    loc, quat, scale = checked_trs(name, matrix)
+                    rot = quat.to_matrix()
+                elif name in released:
                     if clip_name == "shoot":
                         basis = pose.matrix_basis
                         initial = initial_hand_pose.setdefault(name, basis.copy())
@@ -308,11 +354,11 @@ def bake(context, rig, divisions, loop, clip_name="", still=None, hand_skin="AUT
                                                       source_inverse[name], to_source)
                 else:
                     loc, rot, scale = local_transform(pose, inverses[name])
-                    if name in offsets:
-                        offset = offsets[name]
-                        scaled = Vector(tuple(a * b for a, b in zip(scale, offset)))
-                        # TaCZ uses the source pivot instead of the editor offset.
-                        loc = loc + offset - rot @ scaled
+                if name not in released and name in offsets:
+                    offset = offsets[name]
+                    scaled = Vector(tuple(a * b for a, b in zip(scale, offset)))
+                    # TaCZ uses the source pivot instead of the editor offset.
+                    loc = loc + offset - rot @ scaled
                 if name == CAMERA:
                     if camera:
                         view = camera.evaluated_get(depsgraph)
@@ -372,7 +418,7 @@ def bake(context, rig, divisions, loop, clip_name="", still=None, hand_skin="AUT
             else:
                 has_length = True
                 tracks.setdefault(name, {})[key] = interpolation_keys(values)
-    if not tracks and clip_name == "shoot":
+    if not tracks and (clip_name == "shoot" or object_motion or (None, "placement") in channels):
         # A stationary clip can still carry timed effects in a merged document.
         neutral_bone = "root" if "root" in samples else next(iter(samples))
         tracks[neutral_bone] = {"rotation": [0, 0, 0]}

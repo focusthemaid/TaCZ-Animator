@@ -13,7 +13,7 @@ import bpy
 from bpy_extras.anim_utils import action_get_channelbag_for_slot
 
 from .animation import (
-    LOOPING, PROPERTIES, RIG_ID, action_info, add_clips, animation_document, bake,
+    LOOPING, OBJECT_PATHS, PROPERTIES, RIG_ID, action_info, add_clips, animation_document, bake,
     hand_chain, make_action, pose_keys,
 )
 from .bedrock import HANDS, FormatError
@@ -151,6 +151,29 @@ def apply_pose_state(rig, state):
         constraint.influence = influence
 
 
+def constraint_baseline(constraints, sources):
+    """Use keyed grip values rather than the influence at the user's playhead."""
+    paths = {c.path_from_id("influence") for c, _ in constraints}
+    if not paths:
+        return constraints
+    references = dict(IDLE_REFERENCE)
+    priority = {name: i for i, name in enumerate(("static_idle", *references))}
+    values = {}
+    for name, action, slot in sorted(sources, key=lambda x: (priority.get(x[0], 99), x[1].name)):
+        bag = action_get_channelbag_for_slot(action, slot)
+        if not bag:
+            continue
+        frame = action.frame_range[1 if references.get(name) == "LAST" else 0]
+        for curve in bag.fcurves:
+            path = curve.data_path
+            if (path in paths and path not in values and not curve.mute
+                    and not (curve.group and curve.group.mute)
+                    and (curve.keyframe_points or curve.sampled_points)):
+                values[path] = curve.evaluate(frame)
+    # Unanimated constraints retain the artist's configured influence.
+    return [(c, values.get(c.path_from_id("influence"), value)) for c, value in constraints]
+
+
 def neutralized_state(rig, state, entries):
     bones, constraints = state
     baseline = {name: channels.copy() for name, channels in bones.items()}
@@ -158,7 +181,8 @@ def neutralized_state(rig, state, entries):
     for _, action, slot, _ in entries:
         bag = action_get_channelbag_for_slot(action, slot)
         if bag:
-            keys.update(curve.data_path for curve in bag.fcurves if not curve.mute)
+            keys.update(curve.data_path for curve in bag.fcurves if not curve.mute
+                        and not (curve.group and curve.group.mute))
     for name, channels in baseline.items():
         pose = rig.pose.bones[name]
         for prop, value in DEFAULTS.items():
@@ -235,7 +259,21 @@ def export_actions(context, rig, output, all_actions, label, loop, merge, divisi
     action_before, slot_before, nla_before = anim.action, anim.action_slot, anim.use_nla
     frame_before = scene.frame_current, scene.frame_subframe
     pose_before = pose_state(rig)
-    base = neutralized_state(rig, pose_before, entries) if all_actions else pose_before
+    keyed_object_paths = {curve.data_path for _, action, slot, _ in entries
+                          if (bag := action_get_channelbag_for_slot(action, slot))
+                          for curve in bag.fcurves if curve.data_path in OBJECT_PATHS
+                          and not curve.mute and not (curve.group and curve.group.mute)}
+    object_before = {key: tuple(getattr(rig, key)) for key in keyed_object_paths}
+
+    def select_clip(action, slot):
+        if object_before:
+            anim.action = None
+        for key, value in object_before.items():
+            setattr(rig, key, value)
+        set_source(rig, action, slot, base)
+
+    initial = pose_before[0], constraint_baseline(pose_before[1], rig_actions(rig))
+    base = neutralized_state(rig, initial, entries) if all_actions else initial
     clips = {}
     created_idle = False
     idle_entries = [item for item in entries if item[0] == "static_idle"]
@@ -243,7 +281,7 @@ def export_actions(context, rig, output, all_actions, label, loop, merge, divisi
     try:
         anim.use_nla = False
         for name, action, slot, repeat in idle_entries:
-            set_source(rig, action, slot, base)
+            select_clip(action, slot)
             clips[name] = bake(context, rig, divisions, repeat, name, hand_skin=hand_skin)
             if all_actions:
                 _, _, start, _, _ = action_info(rig, specs, divisions)
@@ -257,7 +295,7 @@ def export_actions(context, rig, output, all_actions, label, loop, merge, divisi
             candidate = next(((by_name[name], still) for name, still in IDLE_REFERENCE if name in by_name), None)
             if candidate:
                 (_, action, slot, _), still = candidate
-                set_source(rig, action, slot, base)
+                select_clip(action, slot)
                 clips["static_idle"] = bake(context, rig, divisions, True, "static_idle", still=still,
                                             hand_skin=hand_skin)
                 _, _, start, end, _ = action_info(rig, specs, divisions)
@@ -267,12 +305,16 @@ def export_actions(context, rig, output, all_actions, label, loop, merge, divisi
                 base = pose_state(rig)
                 created_idle = True
         for name, action, slot, repeat in regular:
-            set_source(rig, action, slot, base)
+            select_clip(action, slot)
             if timings is not None and action.pose_markers.get(RELOAD_MARKER):
                 _, _, start, end, _ = action_info(rig, specs, divisions)
                 collect_event(action, name, start, end, scene.render.fps / scene.render.fps_base, timings)
             clips[name] = bake(context, rig, divisions, repeat, name, hand_skin=hand_skin)
     finally:
+        if object_before:
+            anim.action = None
+        for key, value in object_before.items():
+            setattr(rig, key, value)
         anim.action = action_before
         if slot_before is not None:
             anim.action_slot = slot_before

@@ -4,7 +4,7 @@
 
 ![TaCZ Animator](assets/banner.svg)
 
-**v1.16.0**　 /　 **Blender 4.5+**　 /　 [GPL-3.0-or-later](LICENSE.txt)
+**v1.16.2**　 /　 **Blender 4.5+**　 /　 [GPL-3.0-or-later](LICENSE.txt)
 
 [インストール](#インストール) · [言語設定](#言語設定) · [最初のクリップ](#最初のクリップ) · [サウンドブラウザー](#サウンドブラウザー) · [出力時の注意](#出力時の注意) · [リンク](#リンク)
 
@@ -14,9 +14,9 @@
 
 ## インストール
 
-1. [拡張機能の ZIP](downloads/tacz_animator-1.16.0.zip) を開き、GitHub の **Download raw file** をクリックします。ZIP は解凍せずに使います。緑の **Code** ボタンではリポジトリ全体がダウンロードされます。
+1. [拡張機能の ZIP](downloads/tacz_animator-1.16.2.zip) を開き、GitHub の **Download raw file** をクリックします。ZIP は解凍せずに使います。緑の **Code** ボタンではリポジトリ全体がダウンロードされます。
 2. Blender で **Edit → Preferences → Get Extensions** を開き、右上の **⌄** から **Install from Disk…** を選びます。
-3. `tacz_animator-1.16.0.zip` を選び、**Add-ons** で **TaCZ Animator** が有効になっていることを確認します。
+3. `tacz_animator-1.16.2.zip` を選び、**Add-ons** で **TaCZ Animator** が有効になっていることを確認します。
 4. 3D ビューポートにカーソルを置き、**N** キーを押して **TaCZ** タブを開きます。
 
 ## 言語設定

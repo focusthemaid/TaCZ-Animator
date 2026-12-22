@@ -4,7 +4,7 @@
 
 ![TaCZ Animator](assets/banner.svg)
 
-**v1.16.0**　 /　 **Blender 4.5+**　 /　 [GPL-3.0-or-later](LICENSE.txt)
+**v1.16.2**　 /　 **Blender 4.5+**　 /　 [GPL-3.0-or-later](LICENSE.txt)
 
 [Installation](#installation) · [Language](#language) · [Your first clip](#your-first-clip) · [Sound Browser](#sound-browser) · [Export notes](#export-notes) · [Links](#links)
 
@@ -14,9 +14,9 @@ Create first-person animations for **Timeless and Classics Zero (TaCZ)** in Blen
 
 ## Installation
 
-1. [Open the extension ZIP](downloads/tacz_animator-1.16.0.zip) and click **Download raw file** on GitHub. Keep the ZIP intact. The green **Code** menu downloads the whole repository.
+1. [Open the extension ZIP](downloads/tacz_animator-1.16.2.zip) and click **Download raw file** on GitHub. Keep the ZIP intact. The green **Code** menu downloads the whole repository.
 2. In Blender, open **Edit → Preferences → Get Extensions**. Click **⌄** in the top right and choose **Install from Disk…**.
-3. Select `tacz_animator-1.16.0.zip` and confirm. Check that **TaCZ Animator** is enabled under **Add-ons**.
+3. Select `tacz_animator-1.16.2.zip` and confirm. Check that **TaCZ Animator** is enabled under **Add-ons**.
 4. Move the pointer over the **3D Viewport**, press **N** and open the **TaCZ** tab.
 
 ## Language
