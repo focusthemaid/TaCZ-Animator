@@ -12,7 +12,7 @@ from time import sleep
 from zipfile import BadZipFile, ZipFile
 
 import bpy
-from bpy.props import BoolProperty, CollectionProperty, StringProperty
+from bpy.props import BoolProperty, CollectionProperty, EnumProperty, StringProperty
 
 from .bedrock import FormatError, read_json, write_json
 from .obj_geometry import export_obj_geometry
@@ -22,11 +22,21 @@ from .reload_event import apply_timings
 from .rig import rig_from_context, validated_rig
 
 
+HAND_OPTIONS = (
+    ("AUTO", "Auto · Steve + Alex", "Keep the inner arm faces aligned for both skins"),
+    ("STEVE", "Steve", "4-pixel arms"),
+    ("ALEX", "Alex", "3-pixel arms"),
+)
+
+
 class TACZ_Resource(bpy.types.PropertyGroup):
     name: StringProperty()
 
 
 class TACZ_Archive(bpy.types.PropertyGroup):
+    stabilize_run: BoolProperty(name="Stabilize left hand during sprint", default=False,
+                                description="When merging static_idle, remove left arm motion from existing sprint clips only")
+    hand_skin: EnumProperty(name="In-game arms", items=HAND_OPTIONS, default="AUTO")
     path: StringProperty(name="Mod JAR", subtype="FILE_PATH")
     scanned: StringProperty()
     animations: CollectionProperty(type=TACZ_Resource)
@@ -207,7 +217,8 @@ def update_archive(context, rig, settings):
             animation.write_bytes(animation_bytes(source, settings.animation))
             timings = {}
             document, count, _, _ = export_actions(context, rig, animation, True, "", False, True, 1, True,
-                                                   timings=timings)
+                                                   hand_skin=settings.hand_skin, timings=timings,
+                                                   stabilize_run=settings.stabilize_run)
             write_json(animation, document)
             updates = {settings.animation: animation.read_bytes()}
             if timings:
@@ -256,6 +267,8 @@ class TACZ_OT_archive(bpy.types.Operator):
         settings = context.scene.tacz_archive
         self.layout.label(text=settings.path)
         self.layout.label(text=settings.animation)
+        self.layout.prop(settings, "hand_skin")
+        self.layout.prop(settings, "stabilize_run")
         self.layout.label(text=tr("Insertion markers update timing in the matching *_data.json."))
         if settings.include_model:
             self.layout.label(text=settings.model)
@@ -301,6 +314,8 @@ def draw_archive(layout, settings):
     if not settings.animation:
         return
     box.operator("tacz.archive", text=tr("Load clip names")).operation = "CLIPS"
+    box.prop(settings, "hand_skin")
+    box.prop(settings, "stabilize_run")
     box.prop(settings, "include_model")
     if settings.include_model:
         box.prop_search(settings, "model", settings, "models")

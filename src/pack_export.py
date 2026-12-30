@@ -244,8 +244,35 @@ def record_idle(context, rig):
             set_source(rig, previous_action, previous_slot, before)
 
 
+def stabilize_existing_run(animations, specs, authored):
+    """Remove additive motion only from the left hand's private branch."""
+    by_name = {bone["name"]: bone for bone in specs}
+    children = {}
+    for bone in specs:
+        children.setdefault(bone.get("parent"), set()).add(bone["name"])
+    name = HANDS[0]
+    if name not in by_name:
+        return
+    branch = {name}
+    while (parent := by_name[name].get("parent")) and parent in by_name:
+        bone = by_name[parent]
+        if (children[parent] != {name} or bone.get("cubes") or bone.get("locators")
+                or not bone.get("parent") or parent in branch or parent == HANDS[1]):
+            break
+        branch.add(parent)
+        name = parent
+    for label in ("run_start", "run", "run_hold", "run_end"):
+        clip = animations.get(label)
+        if label in authored or not isinstance(clip, dict):
+            continue
+        bones = clip.get("bones")
+        if isinstance(bones, dict):
+            for key in branch:
+                bones.pop(key, None)
+
+
 def export_actions(context, rig, output, all_actions, label, loop, merge, divisions, auto_idle, hand_skin="AUTO",
-                   timings=None):
+                   timings=None, stabilize_run=False):
     if rig.get(SETUP):
         raise FormatError(tr("Apply or cancel pivot changes before export."))
     entries = collect_actions(rig, all_actions, label, loop)
@@ -322,6 +349,8 @@ def export_actions(context, rig, output, all_actions, label, loop, merge, divisi
         scene.frame_set(frame_before[0], subframe=frame_before[1])
         apply_pose_state(rig, pose_before)
     apply_constraints(rig, document, clips)
+    if merge and stabilize_run and "static_idle" in clips:
+        stabilize_existing_run(document["animations"], specs, clips)
     add_clips(document, clips)
     has_idle = bool(isinstance(document["animations"].get("static_idle"), dict)
                     and document["animations"]["static_idle"].get("bones"))

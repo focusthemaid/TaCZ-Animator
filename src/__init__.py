@@ -24,6 +24,7 @@ from .animation import LOOPING, demo_actions, make_action, pose_keys
 from .ads import TACZ_AdsSettings, TACZ_OT_ads_source, TACZ_OT_ads_deagle, draw_ads
 from .bedrock import CAMERA, HANDS, FormatError, demo_geometry, write_json
 from .hand_space import release_hands
+from .arm_fit import TACZ_OT_fit_hands, draw_fit
 from .magazines import (
     ADDITIONAL, MAGAZINE, SECOND, STANDARD, VARIANT, VARIANTS, available_variants, update_magazines,
 )
@@ -43,7 +44,7 @@ from .lookat import TACZ_OT_lookat, draw_lookat
 from .sounds import SOUND_CLASSES, draw_sounds, register_preview, unregister_preview
 from .sound_browser import TACZ_OT_audio_browser, TACZ_OT_audio_add, draw_browser, register_browser, unregister_browser
 from .clip_groups import CATEGORIES, presets, reset_preset
-from .jar_export import TACZ_Archive, TACZ_Resource, TACZ_OT_archive, draw_archive, stage_timings
+from .jar_export import HAND_OPTIONS, TACZ_Archive, TACZ_Resource, TACZ_OT_archive, draw_archive, stage_timings
 from .reload_event import TACZ_OT_reload_event, draw_event
 from .viewmodel import create_viewmodel_camera, show_viewmodel_camera, viewmodel_camera
 
@@ -628,9 +629,11 @@ class TACZ_OT_export_animation(RigOperator, bpy.types.Operator, ExportHelper):
         default=True,
     )
     resolution: IntProperty(name="OBJ detail", default=18, min=4, max=40)
+    stabilize_run: BoolProperty(name="Stabilize left hand during sprint", default=False,
+                                description="When merging static_idle, remove left arm motion from existing sprint clips only")
     hand_skin: EnumProperty(
         name="In-game arms",
-        items=(("AUTO", "From model", "Detect arm width from the original geometry"), *STYLES),
+        items=HAND_OPTIONS,
         default="AUTO",
     )
     merge: BoolProperty(
@@ -682,6 +685,8 @@ class TACZ_OT_export_animation(RigOperator, bpy.types.Operator, ExportHelper):
             layout.prop(self, "resolution")
         layout.prop(self, "merge")
         layout.prop(self, "hand_skin")
+        if self.merge:
+            layout.prop(self, "stabilize_run")
         layout.prop(self, "divisions")
 
     def execute(self, context):
@@ -695,6 +700,7 @@ class TACZ_OT_export_animation(RigOperator, bpy.types.Operator, ExportHelper):
             document, count, generated_idle, has_idle = export_actions(
                 context, rig, output, self.scope == "ALL", name, self.loop,
                 self.merge, self.divisions, self.auto_idle, self.hand_skin, timings=timings,
+                stabilize_run=self.stabilize_run,
             )
             if self.include_model or timings:
                 with TemporaryDirectory(prefix="tacz_export_", dir=output.parent) as temp:
@@ -867,6 +873,7 @@ class TACZ_PT_tools(bpy.types.Panel):
         if not rig.get(OBJ_SOURCE):
             box.operator("tacz.load_texture", icon="IMAGE_DATA")
         box.operator("tacz.toggle_hands", icon="HIDE_OFF")
+        draw_fit(box, rig)
         box.operator("tacz.detach_hands", icon="UNLINKED")
         if MAGAZINE in rig.data.bones:
             box.operator("tacz.magazines", icon="HIDE_OFF")
@@ -914,6 +921,7 @@ CLASSES = (
     *SOUND_CLASSES,
     TACZ_OT_audio_browser, TACZ_OT_audio_add,
     TACZ_OT_reload_event,
+    TACZ_OT_fit_hands,
     TACZ_Settings, TACZ_OT_import, TACZ_OT_import_obj, TACZ_OT_demo, TACZ_OT_texture, TACZ_OT_controls,
     TACZ_OT_toggle_hands, TACZ_OT_detach_hands, TACZ_OT_magazines, TACZ_OT_quaternion,
     TACZ_OT_viewmodel_camera, TACZ_OT_setup_camera, TACZ_OT_lookat, TACZ_OT_new_action,

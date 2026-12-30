@@ -237,20 +237,23 @@ def hand_preview_offsets(context, rig, bones, skin):
         name = HANDS[kind == "right"]
         if name not in specs:
             continue
-        spec = specs[name]
         to_source = rest[name].inverted() @ obj.matrix_local
         points = [to_source @ vertex.co for vertex in obj.data.vertices]
         bounds = [(min(point[i] for point in points), max(point[i] for point in points)) for i in range(3)]
         preview_center = Vector([(low + high) / 2 for low, high in bounds])
         width = (bounds[0][1] - bounds[0][0]) / UNIT
-        # Animated player arms are rendered by TaCZ. The original preview cube
-        # can indicate whether this asset was authored for the narrow arm.
-        original_width = next((cube["size"][0] for cube in spec.get("cubes", [])
-                               if cube["size"][0] in (3, 4) and cube["size"][1:] == [12, 4]), width)
-        slim = skin == "ALEX" or (skin == "AUTO" and original_width < 3.5)
+        # The importer replaces JSON hand cubes. Match the mesh the animator
+        # actually posed, measured in its unposed bone space.
+        slim = skin == "ALEX" or (skin == "AUTO" and width < 3.5)
         template = arm_cube({"name": name, "pivot": [0, 0, 0]}, slim)
         game_center = to_blender([origin + size / 2 for origin, size in zip(template["origin"], template["size"])])
         offset = preview_center - game_center
+        if skin == "AUTO":
+            # Both player meshes start four pixels from the hand pivot.
+            # Keep the contact plane fixed regardless of the skin at runtime.
+            sign = 1 if kind == "right" else -1
+            offset.x = preview_center.x - sign * (4 + width/2) * UNIT
+        offset += Vector(rig.get("tacz_fit_" + kind, (0, 0, 0))) * UNIT
         if offset.length > 0.00001:
             offsets[name] = offset
     return offsets
